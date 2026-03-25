@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>ShopVibe – E-Commerce Chat Universe</title>
+  <script>
+    // Auth guard – redirect to login if not signed in
+    if(!sessionStorage.getItem('sv_user') && !sessionStorage.getItem('sv_admin')) {
+      window.location.href = 'login.html';
+    }
+    // Redirect admin to admin panel
+    if(sessionStorage.getItem('sv_admin') && !sessionStorage.getItem('sv_user')) {
+      window.location.href = 'admin.html';
+    }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css"/>
+</head>
+<body>
+
+<!-- 3D Background Canvas -->
+<canvas id="bgCanvas"></canvas>
+
+<!-- Notification Toast -->
+<div id="notificationToast" class="toast hidden">
+  <div class="toast-icon"><span id="toastIcon">🛍️</span></div>
+  <div class="toast-body">
+    <div class="toast-title" id="toastTitle">Notification</div>
+    <div class="toast-msg" id="toastMsg">You have a new message</div>
+  </div>
+  <button class="toast-close" onclick="hideToast()">✕</button>
+</div>
+
+<!-- Notification Bell Panel -->
+<div id="notifPanel" class="notif-panel hidden">
+  <div class="notif-header">
+    <span>Notifications</span>
+    <button onclick="clearAllNotifs()">Clear all</button>
+  </div>
+  <div id="notifList" class="notif-list"></div>
+</div>
+
+<!-- App Shell -->
+<div class="app-shell">
+
+  <!-- ═══════════════ SIDEBAR NAV ═══════════════ -->
+  <aside class="sidebar" id="sidebar">
+    <div class="sidebar-logo">
+      <div class="logo-3d">SV</div>
+      <span class="logo-text">ShopVibe</span>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button class="nav-btn active" data-section="home" onclick="navigate('home')">
+        <span class="nav-icon">🏠</span>
+        <span class="nav-label">Home</span>
+        <div class="nav-glow"></div>
+      </button>
+      <button class="nav-btn" data-section="shop" onclick="navigate('shop')">
+        <span class="nav-icon">🛒</span>
+        <span class="nav-label">Shop</span>
+        <span class="nav-badge" id="cartBadge">0</span>
+        <div class="nav-glow"></div>
+      </button>
+      <button class="nav-btn" data-section="chat" onclick="navigate('chat')">
+        <span class="nav-icon">💬</span>
+        <span class="nav-label">Chat</span>
+        <span class="nav-badge" id="chatBadge">3</span>
+        <div class="nav-glow"></div>
+      </button>
+      <button class="nav-btn" data-section="reels" onclick="navigate('reels')">
+        <span class="nav-icon">🎵</span>
+        <span class="nav-label">Reels</span>
+        <div class="nav-glow"></div>
+      </button>
+      <button class="nav-btn" data-section="orders" onclick="navigate('orders')">
+        <span class="nav-icon">📦</span>
+        <span class="nav-label">Orders</span>
+        <div class="nav-glow"></div>
+      </button>
+      <button class="nav-btn" data-section="profile" onclick="navigate('profile')">
+        <span class="nav-icon">👤</span>
+        <span class="nav-label">Profile</span>
+        <div class="nav-glow"></div>
+      </button>
+    </nav>
+
+    <div class="sidebar-bottom">
+      <button class="nav-btn" onclick="toggleTheme()">
+        <span class="nav-icon" id="themeIcon">🌙</span>
+        <span class="nav-label">Theme</span>
+      </button>
+      <div class="sidebar-user" onclick="navigate('profile')">
+        <div class="user-avatar-sm" id="sidebarAvatar">JD</div>
+        <div>
+          <div class="user-name-sm" id="sidebarName">John Doe</div>
+          <div class="user-status">● Online</div>
+        </div>
+      </div>
+      <button class="nav-btn" onclick="appLogout()" style="color:#ff4081;margin-top:4px">
+        <span class="nav-icon">🚪</span>
+        <span class="nav-label">Logout</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- ═══════════════ MAIN CONTENT ═══════════════ -->
+  <main class="main-content" id="mainContent">
+
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <button class="menu-toggle" onclick="toggleSidebar()">☰</button>
+      <div class="topbar-search">
+        <span>🔍</span>
+        <input type="text" id="searchInput" placeholder="Search products, chats, reels…" oninput="handleSearch(this.value)"/>
+      </div>
+      <div class="topbar-actions">
+        <button class="icon-btn" onclick="toggleNotifPanel()">
+          🔔<span class="bell-badge" id="bellBadge">5</span>
+        </button>
+        <button class="icon-btn cart-btn" onclick="navigate('cart')">
+          🛒<span class="bell-badge" id="cartTopBadge">0</span>
+        </button>
+        <div class="topbar-avatar" onclick="navigate('profile')">JD</div>
+      </div>
+    </header>
+
+    <!-- ░░░ SECTION: HOME ░░░ -->
+    <section class="section active" id="section-home">
+      <div class="hero-banner">
+        <div class="hero-slides" id="heroSlides">
+          <div class="hero-slide slide-1 active">
+            <div class="hero-text">
+              <span class="hero-tag">🔥 Flash Sale</span>
+              <h1>Shop Smarter,<br/><em>Vibe Better</em></h1>
+              <p>Up to 70% off on electronics, fashion & more</p>
+              <button class="btn-primary" onclick="navigate('shop')">Shop Now →</button>
+            </div>
+            <div class="hero-3d-obj obj-1">🎧</div>
+          </div>
+          <div class="hero-slide slide-2">
+            <div class="hero-text">
+              <span class="hero-tag">📱 New Arrivals</span>
+              <h1>Latest Tech<br/><em>Drops Daily</em></h1>
+              <p>Be first to grab trending gadgets & accessories</p>
+              <button class="btn-primary" onclick="navigate('shop')">Explore →</button>
+            </div>
+            <div class="hero-3d-obj obj-2">📱</div>
+          </div>
+          <div class="hero-slide slide-3">
+            <div class="hero-text">
+              <span class="hero-tag">💬 Chat & Buy</span>
+              <h1>Chat with<br/><em>Sellers Live</em></h1>
+              <p>Real-time negotiation, deals & support</p>
+              <button class="btn-primary" onclick="navigate('chat')">Start Chat →</button>
+            </div>
+            <div class="hero-3d-obj obj-3">💬</div>
+          </div>
+        </div>
+        <div class="hero-dots" id="heroDots">
+          <span class="dot active" onclick="goSlide(0)"></span>
+          <span class="dot" onclick="goSlide(1)"></span>
+          <span class="dot" onclick="goSlide(2)"></span>
+        </div>
+      </div>
+
+      <!-- Category Chips -->
+      <div class="section-header">
+        <h2>Browse Categories</h2>
+      </div>
+      <div class="category-row">
+        <button class="cat-chip active" onclick="filterCat('all')">All</button>
+        <button class="cat-chip" onclick="filterCat('electronics')">📱 Electronics</button>
+        <button class="cat-chip" onclick="filterCat('fashion')">👗 Fashion</button>
+        <button class="cat-chip" onclick="filterCat('beauty')">💄 Beauty</button>
+        <button class="cat-chip" onclick="filterCat('home')">🏠 Home</button>
+        <button class="cat-chip" onclick="filterCat('sports')">⚽ Sports</button>
+        <button class="cat-chip" onclick="filterCat('food')">🍔 Food</button>
+      </div>
+
+      <!-- Flash Deals countdown -->
+      <div class="flash-deals-bar">
+        <span>⚡ Flash Deals End In:</span>
+        <div class="countdown" id="countdown">
+          <div class="cd-unit"><span id="cdH">02</span><small>HRS</small></div>
+          <div class="cd-sep">:</div>
+          <div class="cd-unit"><span id="cdM">45</span><small>MIN</small></div>
+          <div class="cd-sep">:</div>
+          <div class="cd-unit"><span id="cdS">00</span><small>SEC</small></div>
+        </div>
+      </div>
+
+      <!-- Featured Products -->
+      <div class="section-header">
+        <h2>Featured Products</h2>
+        <button class="see-all" onclick="navigate('shop')">See All →</button>
+      </div>
+      <div class="products-grid" id="featuredGrid"></div>
+
+      <!-- Live Activity Feed -->
+      <div class="section-header"><h2>🔴 Live Activity</h2></div>
+      <div class="activity-feed" id="activityFeed"></div>
+    </section>
+
+    <!-- ░░░ SECTION: SHOP ░░░ -->
+    <section class="section" id="section-shop">
+      <div class="shop-header">
+        <h2>Marketplace</h2>
+        <div class="shop-filters">
+          <select onchange="sortProducts(this.value)">
+            <option value="default">Sort: Featured</option>
+            <option value="price-asc">Price: Low–High</option>
+            <option value="price-desc">Price: High–Low</option>
+            <option value="rating">Top Rated</option>
+            <option value="new">Newest</option>
+          </select>
+          <button class="icon-btn" onclick="toggleGrid()">⊞</button>
+        </div>
+      </div>
+      <div class="category-row">
+        <button class="cat-chip active" onclick="filterShop('all')">All</button>
+        <button class="cat-chip" onclick="filterShop('electronics')">📱 Electronics</button>
+        <button class="cat-chip" onclick="filterShop('fashion')">👗 Fashion</button>
+        <button class="cat-chip" onclick="filterShop('beauty')">💄 Beauty</button>
+        <button class="cat-chip" onclick="filterShop('home')">🏠 Home</button>
+        <button class="cat-chip" onclick="filterShop('sports')">⚽ Sports</button>
+      </div>
+      <div class="products-grid" id="shopGrid"></div>
+    </section>
+
+    <!-- ░░░ SECTION: CART ░░░ -->
+    <section class="section" id="section-cart">
+      <h2>Shopping Cart 🛒</h2>
+      <div class="cart-layout">
+        <div class="cart-items" id="cartItems">
+          <div class="empty-cart">
+            <div class="empty-icon">🛒</div>
+            <p>Your cart is empty</p>
+            <button class="btn-primary" onclick="navigate('shop')">Start Shopping</button>
+          </div>
+        </div>
+        <div class="cart-summary" id="cartSummary">
+          <h3>Order Summary</h3>
+          <div class="summary-row"><span>Subtotal</span><span id="subtotal">₦0</span></div>
+          <div class="summary-row"><span>Delivery</span><span id="delivery">₦0</span></div>
+          <div class="summary-row discount-row"><span>Discount</span><span id="discount">-₦0</span></div>
+          <div class="summary-divider"></div>
+          <div class="summary-row total-row"><span>Total</span><span id="total">₦0</span></div>
+          <div class="promo-row">
+            <input type="text" id="promoInput" placeholder="Promo code…"/>
+            <button onclick="applyPromo()">Apply</button>
+          </div>
+          <button class="btn-checkout" onclick="checkout()">Checkout →</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ░░░ SECTION: CHAT ░░░ -->
+    <section class="section" id="section-chat">
+      <div class="chat-app">
+
+        <!-- Chat Sidebar -->
+        <div class="chat-sidebar">
+          <div class="chat-sidebar-header">
+            <h3>Messages</h3>
+            <button class="icon-btn" onclick="newChat()">✏️</button>
+          </div>
+          <div class="chat-tabs">
+            <button class="chat-tab active" onclick="switchChatTab('all', this)">All</button>
+            <button class="chat-tab" onclick="switchChatTab('sellers', this)">Sellers</button>
+            <button class="chat-tab" onclick="switchChatTab('support', this)">Support</button>
+          </div>
+          <div class="chat-search">
+            <input type="text" placeholder="🔍 Search chats…" oninput="searchChats(this.value)"/>
+          </div>
+          <div class="chat-list" id="chatList"></div>
+        </div>
+
+        <!-- Chat Window -->
+        <div class="chat-window" id="chatWindow">
+          <div class="chat-empty-state" id="chatEmptyState">
+            <div class="ce-icon">💬</div>
+            <h3>Select a conversation</h3>
+            <p>Choose a seller or support chat to start messaging</p>
+          </div>
+          <div class="chat-active hidden" id="chatActive">
+            <div class="chat-win-header" id="chatWinHeader"></div>
+            <div class="chat-messages" id="chatMessages"></div>
+            <div class="chat-input-area">
+              <button class="chat-attach" onclick="shareProduct()">📎</button>
+              <button class="chat-attach" onclick="shareLocation()">📍</button>
+              <input type="text" id="chatInput" placeholder="Type a message…" onkeydown="if(event.key==='Enter') sendMessage()"/>
+              <button class="chat-emoji-btn" onclick="toggleEmoji()">😊</button>
+              <button class="chat-send" onclick="sendMessage()">➤</button>
+            </div>
+            <div class="emoji-picker hidden" id="emojiPicker"></div>
+          </div>
+        </div>
+
+        <!-- Chat Info Panel -->
+        <div class="chat-info-panel" id="chatInfoPanel">
+          <div id="chatInfoContent"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ░░░ SECTION: REELS (TikTok-Style) ░░░ -->
+    <section class="section" id="section-reels">
+      <div class="reels-container">
+        <div class="reels-sidebar-left">
+          <h3>🎵 ShopReels</h3>
+          <div class="reels-tabs">
+            <button class="reel-tab active" onclick="switchReelTab('foryou', this)">For You</button>
+            <button class="reel-tab" onclick="switchReelTab('following', this)">Following</button>
+            <button class="reel-tab" onclick="switchReelTab('trending', this)">Trending</button>
+          </div>
+          <div class="reel-creators" id="reelCreators"></div>
+        </div>
+
+        <div class="reels-feed" id="reelsFeed"></div>
+
+        <div class="reels-sidebar-right">
+          <h3>🔥 Trending Tags</h3>
+          <div class="trending-tags" id="trendingTags"></div>
+          <h3 style="margin-top:1.5rem">🛍️ Shop the Look</h3>
+          <div class="reel-products" id="reelProducts"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ░░░ SECTION: ORDERS ░░░ -->
+    <section class="section" id="section-orders">
+      <h2>My Orders 📦</h2>
+      <div class="orders-tabs">
+        <button class="order-tab active" onclick="filterOrders('all', this)">All</button>
+        <button class="order-tab" onclick="filterOrders('pending', this)">Pending</button>
+        <button class="order-tab" onclick="filterOrders('shipped', this)">Shipped</button>
+        <button class="order-tab" onclick="filterOrders('delivered', this)">Delivered</button>
+        <button class="order-tab" onclick="filterOrders('cancelled', this)">Cancelled</button>
+      </div>
+      <div class="orders-list" id="ordersList"></div>
+    </section>
+
+    <!-- ░░░ SECTION: PROFILE ░░░ -->
+    <section class="section" id="section-profile">
+      <div class="profile-layout">
+        <div class="profile-card-3d">
+          <div class="profile-avatar-big">JD</div>
+          <h2>John Doe</h2>
+          <p class="profile-handle">@johndoe_shopvibe</p>
+          <div class="profile-stats">
+            <div><strong>47</strong><span>Orders</span></div>
+            <div><strong>12</strong><span>Reviews</span></div>
+            <div><strong>★4.9</strong><span>Rating</span></div>
+          </div>
+          <button class="btn-primary" onclick="editProfile()">Edit Profile</button>
+        </div>
+        <div class="profile-details">
+          <div class="profile-section-card">
+            <h3>Account Details</h3>
+            <div class="detail-row"><span>📧</span><span>john.doe@email.com</span></div>
+            <div class="detail-row"><span>📱</span><span>+234 801 234 5678</span></div>
+            <div class="detail-row"><span>📍</span><span>Lagos, Nigeria</span></div>
+            <div class="detail-row"><span>🎂</span><span>Member since Jan 2024</span></div>
+          </div>
+          <div class="profile-section-card">
+            <h3>Payment Methods</h3>
+            <div class="payment-card" onclick="addPayment()">
+              <span>💳</span><span>Visa ending 4242</span><span class="default-badge">Default</span>
+            </div>
+            <button class="btn-secondary" onclick="addPayment()">+ Add Payment</button>
+          </div>
+          <div class="profile-section-card">
+            <h3>Addresses</h3>
+            <div class="address-card">
+              <strong>Home</strong>
+              <p>123 Tech Street, Ikeja, Lagos, Nigeria</p>
+              <span class="default-badge">Default</span>
+            </div>
+            <button class="btn-secondary" onclick="addAddress()">+ Add Address</button>
+          </div>
+          <div class="profile-section-card">
+            <h3>Settings</h3>
+            <div class="setting-row">
+              <span>🔔 Notifications</span>
+              <label class="toggle-switch">
+                <input type="checkbox" checked onchange="toggleNotifications(this)">
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <span>🌙 Dark Mode</span>
+              <label class="toggle-switch">
+                <input type="checkbox" id="darkModeToggle" onchange="toggleTheme()">
+                <span class="slider"></span>
+              </label>
+            </div>
+            <div class="setting-row">
+              <span>🔒 2FA Security</span>
+              <label class="toggle-switch">
+                <input type="checkbox" onchange="toggle2FA(this)">
+                <span class="slider"></span>
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ═══════════════ MODALS ═══════════════ -->
+
+<!-- Product Detail Modal -->
+<div class="modal-overlay hidden" id="productModal">
+  <div class="modal-3d" id="productModalContent">
+    <button class="modal-close" onclick="closeModal('productModal')">✕</button>
+    <div id="productModalBody"></div>
+  </div>
+</div>
+
+<!-- Order Success Modal -->
+<div class="modal-overlay hidden" id="successModal">
+  <div class="modal-3d success-modal">
+    <div class="success-anim">🎉</div>
+    <h2>Order Placed!</h2>
+    <p>Your order has been confirmed.<br/>Track it in the Orders section.</p>
+    <button class="btn-primary" onclick="closeModal('successModal'); navigate('orders')">Track Order</button>
+  </div>
+</div>
+
+<!-- New Chat Modal -->
+<div class="modal-overlay hidden" id="newChatModal">
+  <div class="modal-3d">
+    <button class="modal-close" onclick="closeModal('newChatModal')">✕</button>
+    <h3>New Conversation</h3>
+    <input type="text" placeholder="Search sellers or contacts…" oninput="searchNewChat(this.value)" class="modal-input"/>
+    <div id="newChatResults"></div>
+  </div>
+</div>
+
+<script src="script.js"></script>
+</body>
+</html>

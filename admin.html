@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+  <title>ShopVibe – Admin Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css"/>
+</head>
+<body>
+
+<!-- Toast -->
+<div class="a-toast hidden" id="aToast">
+  <span id="aToastIcon">✅</span>
+  <div><div id="aToastTitle"></div><div id="aToastMsg" style="font-size:12px;opacity:.7;margin-top:2px"></div></div>
+  <button onclick="this.parentElement.classList.add('hidden')">✕</button>
+</div>
+
+<!-- Confirm Dialog -->
+<div class="confirm-overlay hidden" id="confirmOverlay">
+  <div class="confirm-box">
+    <div class="confirm-icon" id="confirmIcon">⚠️</div>
+    <h3 id="confirmTitle">Are you sure?</h3>
+    <p id="confirmMsg">This action cannot be undone.</p>
+    <div class="confirm-btns">
+      <button class="btn-cancel" onclick="closeConfirm()">Cancel</button>
+      <button class="btn-confirm-ok" id="confirmOkBtn">Confirm</button>
+    </div>
+  </div>
+</div>
+
+<!-- Product Modal -->
+<div class="modal-overlay hidden" id="productModal">
+  <div class="admin-modal">
+    <div class="modal-header">
+      <h3 id="productModalTitle">Add New Product</h3>
+      <button class="modal-x" onclick="closeProductModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid-2">
+        <div class="a-input-group"><label>Product Name</label><input type="text" id="pm-name" placeholder="e.g. Sony WH-1000XM5"/></div>
+        <div class="a-input-group"><label>Emoji / Icon</label><input type="text" id="pm-emoji" placeholder="🎧" maxlength="4"/></div>
+        <div class="a-input-group"><label>Category</label>
+          <select id="pm-cat">
+            <option value="electronics">📱 Electronics</option>
+            <option value="fashion">👗 Fashion</option>
+            <option value="beauty">💄 Beauty</option>
+            <option value="home">🏠 Home</option>
+            <option value="sports">⚽ Sports</option>
+            <option value="food">🍔 Food</option>
+          </select>
+        </div>
+        <div class="a-input-group"><label>Seller Name</label><input type="text" id="pm-seller" placeholder="e.g. TechHub NG"/></div>
+        <div class="a-input-group"><label>Price (₦)</label><input type="number" id="pm-price" placeholder="89000"/></div>
+        <div class="a-input-group"><label>Old Price (₦)</label><input type="number" id="pm-oldprice" placeholder="150000"/></div>
+        <div class="a-input-group"><label>Rating (1-5)</label><input type="number" id="pm-rating" placeholder="4.8" min="1" max="5" step="0.1"/></div>
+        <div class="a-input-group"><label>Reviews Count</label><input type="number" id="pm-reviews" placeholder="2341"/></div>
+        <div class="a-input-group"><label>Badge Label</label><input type="text" id="pm-badge" placeholder="HOT / SALE / NEW"/></div>
+        <div class="a-input-group"><label>Stock Status</label>
+          <select id="pm-stock"><option value="in_stock">✅ In Stock</option><option value="low_stock">⚠️ Low Stock</option><option value="out_of_stock">❌ Out of Stock</option></select>
+        </div>
+      </div>
+      <div class="a-input-group" style="margin-top:10px"><label>Description</label><textarea id="pm-desc" rows="3" placeholder="Product description…"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn-secondary-a" onclick="closeProductModal()">Cancel</button>
+      <button class="btn-primary-a" onclick="saveProduct()" id="saveProductBtn">Save Product</button>
+    </div>
+  </div>
+</div>
+
+<!-- Order Detail Modal -->
+<div class="modal-overlay hidden" id="orderModal">
+  <div class="admin-modal">
+    <div class="modal-header"><h3>Order Details</h3><button class="modal-x" onclick="closeModal('orderModal')">✕</button></div>
+    <div class="modal-body" id="orderModalBody"></div>
+    <div class="modal-footer"><button class="btn-secondary-a" onclick="closeModal('orderModal')">Close</button></div>
+  </div>
+</div>
+
+<!-- User Detail Modal -->
+<div class="modal-overlay hidden" id="userModal">
+  <div class="admin-modal">
+    <div class="modal-header"><h3>User Details</h3><button class="modal-x" onclick="closeModal('userModal')">✕</button></div>
+    <div class="modal-body" id="userModalBody"></div>
+    <div class="modal-footer"><button class="btn-secondary-a" onclick="closeModal('userModal')">Close</button></div>
+  </div>
+</div>
+
+<!-- ═════ APP SHELL ═════ -->
+<div class="admin-shell">
+
+  <!-- SIDEBAR -->
+  <aside class="admin-sidebar" id="adminSidebar">
+    <div class="as-logo">
+      <div class="as-logo-cube">SV</div>
+      <div><div class="as-logo-title">ShopVibe</div><div class="as-logo-sub">Admin Panel</div></div>
+    </div>
+
+    <nav class="as-nav">
+      <div class="as-nav-label">MAIN</div>
+      <button class="as-nav-btn active" data-view="dashboard" onclick="showView('dashboard')">📊 <span>Dashboard</span></button>
+      <button class="as-nav-btn" data-view="products" onclick="showView('products')">🛍️ <span>Products</span><span class="as-badge" id="productsCount">16</span></button>
+      <button class="as-nav-btn" data-view="orders" onclick="showView('orders')">📦 <span>Orders</span><span class="as-badge red" id="ordersCount">5</span></button>
+      <button class="as-nav-btn" data-view="users" onclick="showView('users')">👥 <span>Users</span><span class="as-badge" id="usersCount">0</span></button>
+
+      <div class="as-nav-label" style="margin-top:16px">CONTENT</div>
+      <button class="as-nav-btn" data-view="reels" onclick="showView('reels')">🎵 <span>Reels</span></button>
+      <button class="as-nav-btn" data-view="sellers" onclick="showView('sellers')">🏪 <span>Sellers</span></button>
+      <button class="as-nav-btn" data-view="promo" onclick="showView('promo')">🎁 <span>Promos</span></button>
+
+      <div class="as-nav-label" style="margin-top:16px">SYSTEM</div>
+      <button class="as-nav-btn" data-view="analytics" onclick="showView('analytics')">📈 <span>Analytics</span></button>
+      <button class="as-nav-btn" data-view="settings" onclick="showView('settings')">⚙️ <span>Settings</span></button>
+    </nav>
+
+    <div class="as-sidebar-foot">
+      <div class="as-admin-info">
+        <div class="as-admin-avatar">AD</div>
+        <div><div class="as-admin-name" id="adminName">Admin</div><div class="as-admin-role">Super Admin</div></div>
+      </div>
+      <button class="as-logout-btn" onclick="adminLogout()">🚪 Logout</button>
+    </div>
+  </aside>
+
+  <!-- MAIN -->
+  <main class="admin-main">
+    <!-- Topbar -->
+    <header class="admin-topbar">
+      <button class="a-menu-btn" onclick="toggleAdminSidebar()">☰</button>
+      <div class="at-breadcrumb" id="atBreadcrumb">Dashboard</div>
+      <div class="at-actions">
+        <div class="at-search"><span>🔍</span><input type="text" placeholder="Search anything…" oninput="adminSearch(this.value)"/></div>
+        <button class="at-notif-btn" onclick="showAdminNotif()">🔔<span class="at-badge" id="atNotifBadge">3</span></button>
+        <div class="at-time" id="atClock"></div>
+        <div class="at-avatar">AD</div>
+      </div>
+    </header>
+
+    <!-- ░░ VIEW: DASHBOARD ░░ -->
+    <div class="admin-view active" id="view-dashboard">
+      <div class="view-header"><h2>Dashboard Overview</h2><div class="view-date" id="dashDate"></div></div>
+
+      <!-- KPI Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:rgba(255,77,0,0.15);color:var(--acc)">₦</div>
+          <div class="kpi-info"><div class="kpi-val" id="kpiRevenue">₦0</div><div class="kpi-label">Total Revenue</div></div>
+          <div class="kpi-trend up">+18.4%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:rgba(41,121,255,0.15);color:#2979ff">📦</div>
+          <div class="kpi-info"><div class="kpi-val" id="kpiOrders">0</div><div class="kpi-label">Total Orders</div></div>
+          <div class="kpi-trend up">+12.1%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:rgba(0,230,118,0.15);color:var(--green)">👥</div>
+          <div class="kpi-info"><div class="kpi-val" id="kpiUsers">0</div><div class="kpi-label">Registered Users</div></div>
+          <div class="kpi-trend up">+34.2%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:rgba(255,190,11,0.15);color:var(--yellow)">🛍️</div>
+          <div class="kpi-info"><div class="kpi-val" id="kpiProducts">0</div><div class="kpi-label">Active Products</div></div>
+          <div class="kpi-trend down">-2.1%</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:rgba(170,0,255,0.15);color:#aa00ff">⭐</div>
+          <div class="kpi-info"><div class="kpi-val">4.8</div><div class="kpi-label">Avg. Rating</div></div>
+          <div class="kpi-trend up">+0.3</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-icon" style="background:rgba(255,64,129,0.15);color:var(--pink)">🔄</div>
+          <div class="kpi-info"><div class="kpi-val">78%</div><div class="kpi-label">Return Rate</div></div>
+          <div class="kpi-trend up">+5.6%</div>
+        </div>
+      </div>
+
+      <!-- Charts row -->
+      <div class="dash-charts">
+        <div class="chart-card">
+          <div class="chart-header"><h3>Revenue (Last 7 Days)</h3></div>
+          <canvas id="revenueChart" height="180"></canvas>
+        </div>
+        <div class="chart-card small-chart">
+          <div class="chart-header"><h3>Orders by Category</h3></div>
+          <canvas id="categoryChart" height="180"></canvas>
+        </div>
+      </div>
+
+      <!-- Recent Orders + Top Products -->
+      <div class="dash-bottom">
+        <div class="dash-table-card">
+          <div class="dt-header"><h3>Recent Orders</h3><button class="dt-see-all" onclick="showView('orders')">See all →</button></div>
+          <div id="recentOrdersTable"></div>
+        </div>
+        <div class="dash-table-card">
+          <div class="dt-header"><h3>Low Stock Alert</h3><button class="dt-see-all" onclick="showView('products')">Manage →</button></div>
+          <div id="lowStockList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ░░ VIEW: PRODUCTS ░░ -->
+    <div class="admin-view" id="view-products">
+      <div class="view-header">
+        <h2>Products Management</h2>
+        <button class="btn-primary-a" onclick="openAddProduct()">+ Add Product</button>
+      </div>
+      <div class="table-toolbar">
+        <input type="text" class="table-search" placeholder="🔍 Search products…" oninput="filterProducts(this.value)"/>
+        <select onchange="filterProductsCat(this.value)">
+          <option value="">All Categories</option>
+          <option value="electronics">Electronics</option>
+          <option value="fashion">Fashion</option>
+          <option value="beauty">Beauty</option>
+          <option value="home">Home</option>
+          <option value="sports">Sports</option>
+          <option value="food">Food</option>
+        </select>
+        <select onchange="sortProductsAdmin(this.value)">
+          <option value="">Sort: Default</option>
+          <option value="price-asc">Price ↑</option>
+          <option value="price-desc">Price ↓</option>
+          <option value="rating">Top Rated</option>
+        </select>
+      </div>
+      <div class="admin-table-wrap">
+        <table class="admin-table" id="productsTable">
+          <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Old Price</th><th>Discount</th><th>Rating</th><th>Stock</th><th>Actions</th></tr></thead>
+          <tbody id="productsTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ░░ VIEW: ORDERS ░░ -->
+    <div class="admin-view" id="view-orders">
+      <div class="view-header"><h2>Orders Management</h2><button class="btn-primary-a" onclick="exportOrders()">⬇ Export CSV</button></div>
+      <div class="table-toolbar">
+        <input type="text" class="table-search" placeholder="🔍 Search orders…" oninput="filterOrders(this.value)"/>
+        <select onchange="filterOrderStatus(this.value)">
+          <option value="">All Status</option>
+          <option value="pending">⏳ Pending</option>
+          <option value="shipped">🚚 Shipped</option>
+          <option value="delivered">✅ Delivered</option>
+          <option value="cancelled">❌ Cancelled</option>
+        </select>
+      </div>
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead><tr><th>Order ID</th><th>Customer</th><th>Items</th><th>Total</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="ordersTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ░░ VIEW: USERS ░░ -->
+    <div class="admin-view" id="view-users">
+      <div class="view-header"><h2>User Management</h2></div>
+      <div class="table-toolbar">
+        <input type="text" class="table-search" placeholder="🔍 Search users…" oninput="filterUsers(this.value)"/>
+      </div>
+      <div id="usersEmptyState" class="empty-state hidden">
+        <div class="es-icon">👥</div>
+        <h3>No users registered yet</h3>
+        <p>Users who sign up via the login page will appear here.</p>
+      </div>
+      <div class="admin-table-wrap" id="usersTableWrap">
+        <table class="admin-table">
+          <thead><tr><th>#</th><th>Name</th><th>Email</th><th>Phone</th><th>Joined</th><th>Orders</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="usersTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ░░ VIEW: REELS ░░ -->
+    <div class="admin-view" id="view-reels">
+      <div class="view-header"><h2>Reels Management</h2><button class="btn-primary-a" onclick="addReel()">+ Add Reel</button></div>
+      <div class="reels-admin-grid" id="reelsAdminGrid"></div>
+    </div>
+
+    <!-- ░░ VIEW: SELLERS ░░ -->
+    <div class="admin-view" id="view-sellers">
+      <div class="view-header"><h2>Sellers Management</h2><button class="btn-primary-a" onclick="addSeller()">+ Add Seller</button></div>
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead><tr><th>Seller</th><th>Handle</th><th>Rating</th><th>Products</th><th>Status</th><th>Actions</th></tr></thead>
+          <tbody id="sellersTbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ░░ VIEW: PROMO ░░ -->
+    <div class="admin-view" id="view-promo">
+      <div class="view-header"><h2>Promo Codes</h2><button class="btn-primary-a" onclick="addPromo()">+ New Promo</button></div>
+      <div class="promos-grid" id="promosGrid"></div>
+    </div>
+
+    <!-- ░░ VIEW: ANALYTICS ░░ -->
+    <div class="admin-view" id="view-analytics">
+      <div class="view-header"><h2>Analytics & Reports</h2></div>
+      <div class="analytics-grid">
+        <div class="chart-card full-width"><div class="chart-header"><h3>Monthly Revenue Trend</h3></div><canvas id="monthlyChart" height="200"></canvas></div>
+        <div class="chart-card"><div class="chart-header"><h3>Top Selling Products</h3></div><canvas id="topProdsChart" height="220"></canvas></div>
+        <div class="chart-card"><div class="chart-header"><h3>User Growth</h3></div><canvas id="userGrowthChart" height="220"></canvas></div>
+      </div>
+    </div>
+
+    <!-- ░░ VIEW: SETTINGS ░░ -->
+    <div class="admin-view" id="view-settings">
+      <div class="view-header"><h2>System Settings</h2></div>
+      <div class="settings-grid">
+        <div class="settings-card">
+          <h3>🔐 Admin Credentials</h3>
+          <div class="a-input-group"><label>Admin Username</label><input type="text" value="admin" id="set-username"/></div>
+          <div class="a-input-group"><label>Current Password</label><input type="password" placeholder="Enter current…" id="set-curpwd"/></div>
+          <div class="a-input-group"><label>New Password</label><input type="password" placeholder="Enter new…" id="set-newpwd"/></div>
+          <div class="a-input-group"><label>Security Code</label><input type="text" value="123456" id="set-code" maxlength="6"/></div>
+          <button class="btn-primary-a" onclick="saveAdminCreds()">Save Credentials</button>
+        </div>
+        <div class="settings-card">
+          <h3>🏪 Store Settings</h3>
+          <div class="a-input-group"><label>Store Name</label><input type="text" value="ShopVibe" id="set-storename"/></div>
+          <div class="a-input-group"><label>Currency</label><select id="set-currency"><option value="NGN">₦ Nigerian Naira (NGN)</option><option value="USD">$ US Dollar (USD)</option><option value="GHS">₵ Ghana Cedis (GHS)</option></select></div>
+          <div class="a-input-group"><label>Delivery Fee (₦)</label><input type="number" value="3500" id="set-delivery"/></div>
+          <div class="a-input-group"><label>Free Delivery Above (₦)</label><input type="number" value="10000" id="set-freedel"/></div>
+          <button class="btn-primary-a" onclick="saveStoreSettings()">Save Settings</button>
+        </div>
+        <div class="settings-card">
+          <h3>🔔 Notification Settings</h3>
+          <div class="sett-toggle-row"><span>Order notifications</span><label class="a-toggle"><input type="checkbox" checked/><span class="a-slider"></span></label></div>
+          <div class="sett-toggle-row"><span>New user alerts</span><label class="a-toggle"><input type="checkbox" checked/><span class="a-slider"></span></label></div>
+          <div class="sett-toggle-row"><span>Low stock alerts</span><label class="a-toggle"><input type="checkbox" checked/><span class="a-slider"></span></label></div>
+          <div class="sett-toggle-row"><span>Flash sale reminders</span><label class="a-toggle"><input type="checkbox"/><span class="a-slider"></span></label></div>
+          <button class="btn-primary-a" onclick="saveNotifSettings()">Save Preferences</button>
+        </div>
+        <div class="settings-card">
+          <h3>🗃️ Data Management</h3>
+          <p style="font-size:13px;color:var(--text2);margin-bottom:14px">Export or reset application data. These actions affect the demo localStorage.</p>
+          <div style="display:flex;flex-direction:column;gap:8px">
+            <button class="btn-primary-a" onclick="exportAllData()">⬇ Export All Data (JSON)</button>
+            <button class="btn-secondary-a" onclick="clearUsersData()">🗑 Clear User Data</button>
+            <button class="btn-danger-a" onclick="factoryReset()">⚠️ Factory Reset</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
+<script src="admin.js"></script>
+</body>
+</html>
